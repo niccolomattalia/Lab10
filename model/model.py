@@ -1,3 +1,5 @@
+from networkx.algorithms import threshold
+
 from database.dao import DAO
 import networkx as nx
 
@@ -12,7 +14,37 @@ class Model:
         Costruisce il grafo (self.G) inserendo tutte le Filiali (i nodi) presenti e filtrando i Collegamenti con
         importo medio per bonifico >= threshold (euro)
         """
-        # TODO
+        self.G.clear()
+
+        dao = DAO()
+        listaFiliali = dao.get_filiali()
+        mappaId = {}
+        for i in listaFiliali:
+            mappaId[i.id] = i
+
+        self.G.add_nodes_from(listaFiliali)
+
+
+        listaBonifici = dao.get_bonifici()
+        for b in listaBonifici:
+            importo = 0
+            conto = 0
+            ris = 0
+            ori = b.id_filiale_origine
+            dest = b.id_filiale_destinazione
+            for i in listaBonifici:
+                ori2 = i.id_filiale_origine
+                dest2 = i.id_filiale_destinazione
+                if (ori==ori2 and dest==dest2) or(ori2 == dest and dest2 == ori):
+                    importo += i.importo
+                    conto +=1
+
+            ris = importo/conto
+            if ris >= threshold:
+                if ori in mappaId and dest in mappaId:
+                    self.G.add_edge(mappaId[ori], mappaId[dest], weight = ris)
+            else:
+                pass
 
     def get_num_edges(self):
         """
@@ -20,6 +52,8 @@ class Model:
         :return: numero di edges del grafo
         """
         # TODO
+        return self.G.number_of_edges()
+
 
     def get_num_nodes(self):
         """
@@ -27,6 +61,7 @@ class Model:
         :return: numero di nodi del grafo
         """
         # TODO
+        return self.G.number_of_nodes()
 
     def get_all_edges(self):
         """
@@ -34,3 +69,4 @@ class Model:
         :return: gli edges del grafo con gli attributi (il weight)
         """
         # TODO
+        return list(self.G.edges(data=True))
